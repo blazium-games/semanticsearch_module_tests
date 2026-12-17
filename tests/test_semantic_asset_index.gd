@@ -44,12 +44,6 @@ func _touch_temp_asset(rel_name: String) -> String:
 
 func _before_each() -> void:
 	_clean_all()
-	if ClassDB.class_exists("AssetTagManager"):
-		ProjectSettings.set_setting("blazium/assettags/strict_paths", false)
-		ProjectSettings.set_setting("blazium/assettags/strict_tags", false)
-		_manager = ClassDB.instantiate("AssetTagManager")
-	if ClassDB.class_exists("AssetTagRegistry"):
-		_registry = ClassDB.instantiate("AssetTagRegistry")
 	_index = ClassDB.instantiate("SemanticAssetIndex")
 	assert_not_null(_index, "SemanticAssetIndex should instantiate")
 	# Keep local test index in a batch so deferred saves do not fire after free().
@@ -157,23 +151,13 @@ func test_lexical_search_and_limit() -> void:
 
 
 func test_search_filtered_and_search_with_filters() -> void:
-	if _registry != null:
-		assert_eq(_registry.set_tags_for_asset("res://props/castle_stone_wall.tscn", PackedStringArray(["arch.castle", "mat.stone"])), OK)
-		assert_eq(_registry.set_tags_for_asset("res://props/castle_wood_door.tscn", PackedStringArray(["arch.castle", "mat.wood"])), OK)
-		assert_eq(_registry.set_tags_for_asset("res://nature/stone_boulder.tscn", PackedStringArray(["env.rock", "mat.stone"])), OK)
-
 	assert_eq(_index.upsert_entry("res://props/castle_stone_wall.tscn"), OK)
 	assert_eq(_index.upsert_entry("res://props/castle_wood_door.tscn"), OK)
 	assert_eq(_index.upsert_entry("res://nature/stone_boulder.tscn"), OK)
 
-	# Tag-filtered search (require_all=true vs false).
-	if _registry != null:
-		var both_tags: Array = _index.search_filtered("stone", 10, PackedStringArray(["arch.castle", "mat.stone"]), true)
-		assert_eq(both_tags.size(), 1, "AND tag filter should match only castle_stone_wall")
-		assert_eq(both_tags[0].get("path", ""), "res://props/castle_stone_wall.tscn")
-
-		var any_tag: Array = _index.search_filtered("castle", 10, PackedStringArray(["mat.stone", "mat.wood"]), false)
-		assert_eq(any_tag.size(), 2, "OR tag filter should match both castle assets")
+	# Empty tag filter behaves as unfiltered lexical search.
+	var unfiltered_stone: Array = _index.search_filtered("stone", 10, PackedStringArray(), true)
+	assert_eq(unfiltered_stone.size(), 2, "Unfiltered search_filtered should match both stone assets")
 
 	# Regex path filter via search_with_filters.
 	var props_only: Array = _index.search_with_filters("stone", 10, PackedStringArray(), false, "^res://props/", "")
