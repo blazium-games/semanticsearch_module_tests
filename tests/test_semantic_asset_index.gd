@@ -151,7 +151,7 @@ func test_lexical_search_and_limit() -> void:
 
 
 func test_search_filtered_and_search_with_filters() -> void:
-	assert_eq(_index.upsert_entry("res://props/castle_stone_wall.tscn"), OK)
+	assert_eq(_index.upsert_entry("res://props/stone_castle_wall.tscn"), OK)
 	assert_eq(_index.upsert_entry("res://props/castle_wood_door.tscn"), OK)
 	assert_eq(_index.upsert_entry("res://nature/stone_boulder.tscn"), OK)
 
@@ -159,10 +159,10 @@ func test_search_filtered_and_search_with_filters() -> void:
 	var unfiltered_stone: Array = _index.search_filtered("stone", 10, PackedStringArray(), true)
 	assert_eq(unfiltered_stone.size(), 2, "Unfiltered search_filtered should match both stone assets")
 
-	# Regex path filter via search_with_filters.
-	var props_only: Array = _index.search_with_filters("stone", 10, PackedStringArray(), false, "^res://props/", "")
-	assert_eq(props_only.size(), 1, "path_regex should restrict results to res://props/")
-	assert_eq(props_only[0].get("path", ""), "res://props/castle_stone_wall.tscn")
+	# Regex path filter via search_with_filters (matches res://-stripped relative paths).
+	var props_only: Array = _index.search_with_filters("stone", 10, PackedStringArray(), false, "^props/", "")
+	assert_eq(props_only.size(), 1, "path_regex should restrict results to props/")
+	assert_eq(props_only[0].get("path", ""), "res://props/stone_castle_wall.tscn")
 
 	# Invalid regex fails gracefully with empty results.
 	var bad_regex: Array = _index.search_with_filters("stone", 10, PackedStringArray(), false, "[unclosed_group", "")
